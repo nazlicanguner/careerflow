@@ -150,7 +150,7 @@ public class DemoDataSeeder implements CommandLineRunner {
             interviews.add(interview);
         }
 
-        interviewRepository.saveAll(interviews);
+        List<Interview> savedInterviews = interviewRepository.saveAll(interviews);
 
         List<FollowUpTask> tasks = new ArrayList<>();
 
@@ -174,7 +174,7 @@ public class DemoDataSeeder implements CommandLineRunner {
             tasks.add(task);
         }
 
-        followUpTaskRepository.saveAll(tasks);
+        List<FollowUpTask> savedTasks = followUpTaskRepository.saveAll(tasks);
 
         List<ActivityLog> logs = new ArrayList<>();
 
@@ -187,7 +187,21 @@ public class DemoDataSeeder implements CommandLineRunner {
                     ActivityAction.values()[i % ActivityAction.values().length];
 
             log.setEntityType(entityType);
-            log.setEntityId(savedApplications.get(i % savedApplications.size()).getId());
+            Long entityId = switch (entityType) {
+                case COMPANY ->
+                        savedCompanies.get(i % savedCompanies.size()).getId();
+
+                case JOB_APPLICATION ->
+                        savedApplications.get(i % savedApplications.size()).getId();
+
+                case INTERVIEW ->
+                        savedInterviews.get(i % savedInterviews.size()).getId();
+
+                case FOLLOW_UP_TASK ->
+                        savedTasks.get(i % savedTasks.size()).getId();
+            };
+
+            log.setEntityId(entityId);
             log.setAction(action);
             log.setMessage(
                     "Seeded " + action + " activity for " + entityType + " record " + (i + 1) + "."
