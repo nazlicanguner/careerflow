@@ -20,10 +20,39 @@ CareerFlow stores job-search data through four main entities:
 
 ```mermaid
 erDiagram
-    COMPANY ||--o{ JOB_APPLICATION : has
-    JOB_APPLICATION ||--o{ INTERVIEW : includes
-    JOB_APPLICATION ||--o{ FOLLOW_UP_TASK : has
+    companies ||--o{ job_applications : has
+    job_applications ||--o{ interviews : includes
+    job_applications ||--o{ follow_up_tasks : has
+
+    companies {
+        bigint id PK
+    }
+
+    job_applications {
+        bigint id PK
+        bigint company_id FK
+    }
+
+    interviews {
+        bigint id PK
+        bigint job_application_id FK
+        integer stage_number
+    }
+
+    follow_up_tasks {
+        bigint id PK
+        bigint job_application_id FK
+    }
 ```
+## Normalization
+
+The PostgreSQL design follows relational normalization principles.
+
+- **1NF:** Each table stores individual records, and each field contains a single value. Interviews and follow-up tasks are stored in separate tables instead of lists inside a job application.
+
+- **2NF:** Each table has a single-column primary key (`id`). Therefore, there are no partial dependencies on a composite primary key.
+
+- **3NF:** Company information is stored separately in the `companies` table. Job applications reference companies through `company_id` instead of repeating company details. This reduces data duplication.
 
 ## Application Status and Interview Stages
 
@@ -75,12 +104,9 @@ For example, one application can contain:
 - The user must confirm this destructive action before the deletion is completed.
 - An Interview must be linked to an existing JobApplication.
 - The stageNumber must be unique within the same JobApplication.
-- A new Interview record has the PENDING outcome by default.
 - Updating an Interview outcome does not automatically update the JobApplication status.
 - A FollowUpTask must be linked to an existing JobApplication.
-- A new FollowUpTask has the MEDIUM priority by default.
-- When a FollowUpTask is marked as completed, the system records completedAt automatically.
-- When a completed FollowUpTask is reopened, the system clears completedAt.
+- - A FollowUpTask status must be either PENDING or COMPLETED. PostgreSQL enforces this rule using a CHECK constraint.
 
 ## Entity: JobApplication
 
@@ -93,7 +119,7 @@ For example, one application can contain:
 | applicationDate | Date when the application was submitted | No |
 | source | Where the job opportunity was found | No |
 | jobUrl | URL of the job advertisement | No |
-| jobLocation | Location specified for the role | No |
+| location | Location specified for the role | No |
 | workMode | On-site, hybrid, or remote working mode | No |
 | notes | Personal notes about the application | No |
 | createdAt | Date and time when the record was created | Yes |
@@ -126,14 +152,6 @@ The interviewType field can use one of the following values:
 - PHONE
 - OTHER
 
-### Task Priority
-
-The priority field can use one of the following values:
-
-- LOW
-- MEDIUM
-- HIGH
-
 ## Entity: Interview
 
 | Field | Purpose | Required |
@@ -145,8 +163,6 @@ The priority field can use one of the following values:
 | scheduledAt | Date and time of the interview | Yes |
 | interviewType | Format of the interview | Yes |
 | outcome | Current or final outcome of the interview | Yes |
-| interviewerName | Name of the interviewer, if known | No |
-| locationOrMeetingLink | Location or online meeting link | No |
 | notes | Personal preparation, feedback, or follow-up notes | No |
 | createdAt | Date and time when the record was created | Yes |
 | updatedAt | Date and time when the record was last updated | Yes |
@@ -159,9 +175,7 @@ The priority field can use one of the following values:
 | jobApplicationId | Identifier of the related JobApplication | Yes |
 | title | Short description of the task | Yes |
 | dueDate | Optional deadline for the task | No |
-| priority | Importance level of the task | Yes |
-| completed | Indicates whether the task is completed | Yes |
-| completedAt | Date and time when the task was completed | No |
+| status | Current task status: PENDING or COMPLETED | Yes |
 | notes | Additional notes about the task | No |
 | createdAt | Date and time when the record was created | Yes |
 | updatedAt | Date and time when the record was last updated | Yes |
