@@ -120,3 +120,7 @@ using Maven on 17 December 2026.
 
 - A complete fresh-installation test has not yet been
   performed.
+
+## Video Demonstration
+
+[CareerFlow M605 Project Demonstration](https://youtu.be/kbKORYZnZfE)
